@@ -1,7 +1,31 @@
 /* Conteúdo do Missão GM — protótipo (dez/2026).
    Textos de lei conferidos no Planalto em 18/12/2026 (redação vigente, com as Leis 15.358/2026 e 15.397/2026). */
 window.CONTEUDO = {
-versao: "0.2 · 18/12/2026",
+versao: "0.3 · 18/12/2026",
+nome: "Calebe",
+/* uma frase por dia, em rodízio; {nome} vira o nome dele */
+frases: [
+  "A farda não se ganha no dia da prova. Ela se conquista em cada dia de estudo, {nome}.",
+  "São 90 vagas. Uma delas pode ter o seu nome. Vai buscar.",
+  "Não precisa estudar 10 horas por dia. Precisa estudar TODO dia.",
+  "Enquanto alguém desiste, você revisa. É assim que se passa na frente.",
+  "Disciplina é fazer o que precisa ser feito, mesmo sem vontade. Isso já é treino de guarda.",
+  "Quem lê a lei seca hoje não é pego de surpresa no dia da prova.",
+  "O cansaço passa. A aprovação fica para a vida toda.",
+  "A prova é um dia só. A preparação são todos os outros. Capricha neles, {nome}.",
+  "Cada questão resolvida hoje é um ponto a mais no dia 28 de fevereiro.",
+  "Seu pai acredita em você. Agora é a sua vez de provar isso para você mesmo.",
+  "Errar no treino é bom: cada erro corrigido aqui é uma questão certa na prova.",
+  "Proteger a cidade começa protegendo o seu sonho. Não deixe para amanhã.",
+  "Quem quer arruma um jeito. Quem não quer arruma uma desculpa. Qual dos dois é você hoje?",
+  "Português pesa 1 ponto, e 1 ponto separa quem passa de quem fica. Não vacila.",
+  "Hoje cansa, amanhã aprova. Bora, {nome}!",
+  "Constância vence talento quando o talento não tem constância.",
+  "Não compare o seu começo com o fim de ninguém. Compare você de hoje com você de ontem.",
+  "Um guarda se prepara antes da ocorrência. Um candidato se prepara antes da prova.",
+  "Os outros candidatos também estão estudando agora. Mais 20 minutos, {nome}.",
+  "Sonho sem estudo é só vontade. Com estudo, vira nomeação."
+],
 
 concurso: {
   id: "gmbc2026",

@@ -79,3 +79,6 @@ textarea{min-height:110px;resize:vertical}
 table.tab{width:100%;border-collapse:collapse;font-size:14px}
 table.tab td,table.tab th{border-bottom:1px solid var(--linha);padding:7px 4px;text-align:left}
 @media (min-width:800px){main{padding-top:22px}}
+.frase{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff}
+.frase .ola{font-weight:800;font-size:18px;color:var(--ouro2)}
+.frase .txt{margin-top:6px;font-size:16.5px;line-height:1.45}

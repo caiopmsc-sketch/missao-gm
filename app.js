@@ -1,4 +1,4 @@
-/* Missão GM — app de estudos para a GM (protótipo) */
+/* Missão GM — app de estudos do Calebe (protótipo) */
 (function(){
 "use strict";
 const C = window.CONTEUDO;
@@ -46,6 +46,7 @@ function reduzir(arquivo){
 
 /* ---------------- utilidades ---------------- */
 function toast(t){ const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 2200); }
+function saudacao(){ const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; }
 function diasPara(iso){ return Math.max(0, Math.ceil((new Date(iso) - new Date()) / 86400000)); }
 function embaralhar(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function fmtData(iso){ const [y,m,d] = iso.slice(0,10).split("-"); return `${d}/${m}/${y}`; }
@@ -131,11 +132,13 @@ rotas.inicio = function(){
   metas.push({ic:"📝", t:"10 questões", s:"Treino com correção na hora · 20 min", go:"#treino/misto"});
   if (ch) metas.push({ic:"🔁", t:`${ch} cartões para revisar`, s:"Revisão espaçada · 5 min", go:"#revisao"});
   if (nErros) metas.push({ic:"❗", t:`Caderno de erros (${nErros})`, s:"Refazer o que errou", go:"#erros"});
-  const boasVindas = !E.cfg.vistoGuia ? `<div class="card" style="border:2px solid var(--ouro)"><h2>👋 Bem-vindo!</h2>
-    <p>Este app foi montado em cima do <b>edital da GM de BC 2026 (FURB)</b>: lei seca, macetes, fluxogramas, questões e simulados com a nota pelos pesos da prova.</p>
+  const fr = C.frases[Math.floor(Date.now()/86400000) % C.frases.length].replace(/\{nome\}/g, C.nome);
+  const boasVindas = !E.cfg.vistoGuia ? `<div class="card" style="border:2px solid var(--ouro)"><h2>👋 ${esc(C.nome)}, este app é seu!</h2>
+    <p>Seu pai montou cada lição pensando em você e na sua <b>aprovação na Guarda Municipal de Balneário Camboriú</b>. Tudo aqui segue o edital da FURB: lei seca, macetes, fluxogramas, questões e simulados com a nota pelos pesos da prova.</p>
     <p class="mini">Seu progresso fica salvo <b>neste aparelho</b>. Dá para instalar com ícone na tela: veja em <b>Mais › Como usar no celular e no notebook</b>.</p>
     <div style="display:flex;gap:8px"><button class="btn leve" data-go="#guia" style="flex:1">Como usar</button><button class="btn ouro" id="okGuia" style="flex:1">Bora! 💪</button></div></div>` : "";
-  $("#app").innerHTML = `${boasVindas}
+  const frase = `<div class="card frase"><div class="ola">${saudacao()}, ${esc(C.nome)}! 💪</div><div class="txt">“${esc(fr)}”</div></div>`;
+  $("#app").innerHTML = `${boasVindas}${frase}
   <div class="card">
     <div class="mini">Prova objetiva · GM Balneário Camboriú · FURB</div>
     <div style="display:flex;align-items:flex-end;gap:10px;margin:6px 0 2px"><div class="grande">${d}</div><div style="padding-bottom:4px"><b>dias</b><div class="mini">28/02/2027 · 8h15</div></div></div>
@@ -421,7 +424,7 @@ rotas.mais = function(){
     ${E.sims.length ? `<h3>Simulados</h3>${E.sims.slice().reverse().map(s=>`<div class="linha"><div class="t">${esc(s.nome)}<div class="mini">${fmtData(s.d)} · ${s.min} min</div></div><b>${Math.round(s.pct*100)}%</b></div>`).join("")}` : ""}</div>
   <div class="card"><h2>💾 Cópia de segurança</h2><p class="mini">Seu progresso fica guardado só neste aparelho. Exporte de vez em quando para não perder, por exemplo ao trocar de celular.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn leve" id="exp">Exportar progresso</button><label class="btn leve">Importar<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>
-  <p class="mini" style="text-align:center">Missão GM · protótipo ${esc(C.versao)}<br>Feito pelo pai, com carinho 💪</p>`;
+  <p class="mini" style="text-align:center">Missão GM · protótipo ${esc(C.versao)}<br>Feito pelo seu pai, para você, ${esc(C.nome)}. Acredito em você! 💪</p>`;
   $("#exp").onclick = () => { const b = new Blob([JSON.stringify(E)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `missao-gm-progresso-${hoje()}.json`; a.click(); };
   $("#imp").onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!d.licoes) throw 0; if (confirm("Substituir o progresso deste aparelho pelo do arquivo?")){ E = Object.assign(padrao(), d); salvar(); toast("Progresso importado ✔"); render(); } } catch(_) { toast("Arquivo inválido."); } };
 };
