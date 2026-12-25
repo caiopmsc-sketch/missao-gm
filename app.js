@@ -15,7 +15,8 @@ const padrao = () => ({licoes:{}, resp:[], erros:{}, cards:{}, sims:[], taf:[], 
 let E;
 try { E = Object.assign(padrao(), JSON.parse(localStorage.getItem(CHAVE) || "{}")); } catch(e){ E = padrao(); }
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(E)); } catch(e){ toast("Não consegui salvar no aparelho."); } };
-const hoje = () => new Date().toISOString().slice(0,10);
+const ymd = d => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const hoje = () => ymd(new Date());
 const marcaDia = (min=1) => { E.dias[hoje()] = (E.dias[hoje()]||0) + min; salvar(); };
 
 /* ---------------- fotos (IndexedDB) ---------------- */
@@ -84,11 +85,11 @@ function todosCards(){ const r = []; C.licoes.forEach(l => (l.cards||[]).forEach
 function cardsHoje(){ const h = hoje(); return todosCards().filter(c => { const s = E.cards[c.k]; return s && s.due <= h; }); }
 function liberarCards(licaoId){ (LIC[licaoId].cards||[]).forEach((c,i) => { const k=`${licaoId}#${i}`; if (!E.cards[k]) E.cards[k] = {n:0, due:hoje()}; }); salvar(); }
 function avaliarCard(k, lembrou){ const s = E.cards[k] || {n:0}; s.n = lembrou ? Math.min(s.n+1, INTERVALOS.length-1) : 0;
-  const d = new Date(); d.setDate(d.getDate() + (lembrou ? INTERVALOS[s.n] : 0)); s.due = lembrou ? d.toISOString().slice(0,10) : hoje(); E.cards[k] = s; salvar(); }
+  const d = new Date(); d.setDate(d.getDate() + (lembrou ? INTERVALOS[s.n] : 0)); s.due = lembrou ? ymd(d) : hoje(); E.cards[k] = s; salvar(); }
 
 /* ---------------- progresso ---------------- */
 function progressoMateria(mid){
-  const ls = C.licoes.filter(l => l.materia === mid); const total = MAT[mid].assuntos.length;
+  const ls = C.licoes.filter(l => l.materia === mid); const total = ls.length || 1;
   const feitas = ls.filter(l => E.licoes[l.id]?.feito).length;
   const resp = E.resp.filter(r => Q[r.q]?.materia === mid); const ac = resp.filter(r => r.ok).length;
   return {feitas, total, disp: ls.length, acerto: resp.length ? ac/resp.length : null, nresp: resp.length};
@@ -213,10 +214,7 @@ rotas.materias = function(){
   $("#app").innerHTML = C.materias.map(m => { const p = progressoMateria(m.id);
     return `<div class="card"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:28px">${m.icone}</div><div style="flex:1"><h2 style="margin:0">${m.nome}</h2><div class="mini">${m.questoes} questões × ${m.valor.toFixed(2).replace(".",",")} = <b>${m.pontos.toFixed(2).replace(".",",")} pontos</b> (${Math.round(m.pontos*10)}% da nota)</div></div></div>
     <div class="barra" style="margin:10px 0 4px"><div style="width:${Math.round(p.feitas/p.total*100)}%;background:${m.cor}"></div></div>
-    ${m.assuntos.map(a => { const l = C.licoes.find(x => x.materia===m.id && x.assunto===a);
-      return l ? `<div class="linha clic" data-go="#licao/${l.id}"><div class="ic">${E.licoes[l.id]?.feito ? "✅" : "📖"}</div><div class="t"><b>${esc(a)}</b><div class="mini">${esc(l.titulo)} · ${l.tempo} min</div></div><div>›</div></div>`
-               : `<div class="linha"><div class="ic" style="opacity:.4">🔒</div><div class="t" style="color:var(--cinza)">${esc(a)}</div><span class="tag cinza">em breve</span></div>`; }).join("")}
-    </div>`; }).join("");
+    ${C.licoes.filter(l => l.materia===m.id).map(l => `<div class="linha clic" data-go="#licao/${l.id}"><div class="ic">${E.licoes[l.id]?.feito ? "✅" : "📖"}</div><div class="t"><b>${esc(l.titulo)}</b><div class="mini">${esc(l.assunto)} · ${l.tempo} min · ${C.questoes.filter(q=>q.licao===l.id).length} questões</div></div><div>›</div></div>`).join("")}    </div>`; }).join("");
 };
 
 rotas.licao = async function(id, secao){
@@ -227,22 +225,31 @@ rotas.licao = async function(id, secao){
   if (!st.aberta){ st.aberta = hoje(); salvar(); }
   const secoes = [["resumo","Resumo"]];
   if (l.lei.length) secoes.push(["lei","Lei seca"]);
-  secoes.push(["macetes","Macetes"],["fluxo","Fluxograma"],["patrulha","Na prática"]);
+  if (l.mapa) secoes.push(["mapa","Mapa mental"]);
+  if (l.macetes.length) secoes.push(["macetes","Macetes"]);
+  if (l.fluxo) secoes.push(["fluxo","Fluxograma"]);
+  if (l.exemplo) secoes.push(["patrulha","Na prática"]);
   if (l.juris.length) secoes.push(["juris","STF/STJ"]);
   secoes.push(["video","Videoaula"],["questoes","Questões"],["notas","Anotações"]);
   let corpo = "";
-  if (secao === "resumo") corpo = `<div class="card"><div class="mini">${esc(l.base)}</div><ul class="resumo">${l.resumo.map(r=>`<li>${r}</li>`).join("")}</ul>
-      <button class="btn leve" id="ouvirResumo">🔊 Ouvir</button></div>`;
+  const AVISO = {atencao:["⚠️ ATENÇÃO","aten"],edital:["🎯 CAI NA PROVA","ok"],pegadinha:["🪤 PEGADINHA DA BANCA","pega"],memorize:["🧠 MEMORIZE","memo"],dica:["💡 DICA DO PROFESSOR","dica"],fundamento:["⚖️ FUNDAMENTO LEGAL","memo"]};
+  const tabela = l.tabela ? `<div class="card"><h2>Compare</h2><table class="tab">${l.tabela.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join("")}</tr>`).join("")}</table></div>` : "";
+  if (secao === "resumo") corpo = `${l.simples?`<div class="card"><h2>Em palavras simples</h2><p>${esc(l.simples)}</p><h3>Por que importa</h3><p>${esc(l.importa||"")}</p>${l.furb?`<h3>Como atacar na prova</h3><p>${esc(l.furb)}</p>`:""}</div>`:""}
+      <div class="card"><div class="mini">📌 ${esc(l.base)}</div><ul class="resumo">${l.resumo.map(r=>`<li>${r}</li>`).join("")}</ul>
+      <button class="btn leve" id="ouvirResumo">🔊 Ouvir</button></div>
+      ${(l.alertas||[]).map(([t,x])=>`<div class="aviso ${AVISO[t][1]}"><b>${AVISO[t][0]}</b><br>${esc(x)}</div>`).join("")}${tabela}
+      <div class="card"><h2>✍️ Fixe agora</h2><p>Feche os olhos e explique este assunto em 1 minuto, como se ensinasse um amigo. Depois faça as questões.</p><button class="btn ouro cheio" data-go="#treino/licao:${id}">Fazer as questões</button></div>`;
+  if (secao === "mapa") corpo = `<div class="card mapa"><div class="centro">${esc(l.mapa[0])}</div><div class="ramos">${l.mapa[1].map(([r,f])=>`<div><b>${esc(r)}</b><span>${esc(f)}</span></div>`).join("")}</div></div>`;
   if (secao === "lei") corpo = `<div class="card"><div class="mini">📌 Leia, leia, leia. <mark class="verbo">Amarelo forte</mark> = verbo do crime · <mark class="dest">amarelo claro</mark> = palavra que cai na prova.</div>
       ${l.lei.map((a,i) => `<div class="artigo"><div class="cab"><b>${esc(a.art)}</b><div class="acoes"><button data-ouvir="${i}">🔊 Ouvir</button><button data-li="${i}">✔ Li (${st.leituras[i]||0})</button></div></div><div>${destacar(a.texto, a.destaque, a.verbos)}</div></div>`).join("")}
-      <p class="mini">Texto oficial conferido no planalto.gov.br em 18/12/2026. Os trechos com (...) foram resumidos; a íntegra está na lei.</p></div>`;
+      <p class="mini">Trechos selecionados da fonte indicada no resumo; (...) marca cortes. Leia a íntegra na lei.</p></div>`;
   if (secao === "macetes") corpo = `<div class="card">${l.macetes.map(m=>`<div class="macete"><b>${esc(m.t)}</b><div>${m.d}</div></div>`).join("")}</div>`;
   if (secao === "fluxo") corpo = `<div class="card"><h2>${esc(l.fluxo.titulo)}</h2><div class="fluxo">${l.fluxo.passos.map((p,i)=>`${i?'<div class="s">↓</div>':""}<div class="p">${esc(p)}</div>`).join("")}</div></div>`;
   if (secao === "patrulha") corpo = `<div class="card"><div class="patrulha">🚓 ${l.exemplo}</div></div>`;
   if (secao === "juris") corpo = `<div class="card"><p class="mini">O que não está escrito na lei, mas cai na prova.</p>${l.juris.map(j=>`<div class="juris"><div class="f">${esc(j.fonte)}</div><div>${j.texto}</div></div>`).join("")}</div>`;
-  if (secao === "video") corpo = `<div class="card"><h2>🎬 Videoaulas</h2><p>Busca no YouTube já filtrada para este assunto. Prefira aulas de 2025 e 2026 e de professores focados em guarda municipal.</p>
-      <a class="btn cheio" href="https://www.youtube.com/results?search_query=${encodeURIComponent(l.video)}&sp=CAI%253D" target="_blank" rel="noopener">Abrir aulas no YouTube ↗</a>
-      <p class="mini" style="margin-top:10px">Na próxima versão, cada assunto terá 1 ou 2 aulas escolhidas e conferidas uma a uma.</p></div>`;
+  if (secao === "video") corpo = `<div class="card"><h2>🎬 Videoaulas</h2>${(C.videos[id]||[]).map(([v,t,c,d])=>`<a class="linha" href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener"><div class="ic">▶️</div><div class="t"><b>${esc(t)}</b><div class="mini">${esc(c)} · ${d}</div></div></a>`).join("") || '<p class="mini">Ainda sem aula específica conferida para este assunto.</p>'}
+      <p><a class="btn leve" href="https://www.youtube.com/results?search_query=${encodeURIComponent(l.video+" concurso")}" target="_blank" rel="noopener">Procurar mais aulas ↗</a></p>
+      <p class="mini">Aulas de terceiros: se algo divergir da lei atual, vale a lei.</p></div>`;
   if (secao === "questoes"){ const qs = C.questoes.filter(q=>q.licao===id);
     corpo = `<div class="card"><h2>${qs.length} questões deste assunto</h2><p class="mini">Inéditas no estilo da FURB, com comentário.</p><button class="btn ouro cheio" data-go="#treino/licao:${id}">Começar treino</button></div>`; }
   if (secao === "notas") corpo = `<div class="card"><h2>✍️ Minhas anotações</h2>
@@ -275,8 +282,10 @@ rotas.questoes = function(){
   const nInedit = C.questoes.filter(q=>q.origem.startsWith("Inédita")).length, nReal = C.questoes.length - nInedit;
   $("#app").innerHTML = `
   <div class="card"><h2>⏱️ Simulados</h2><p class="mini">Com tempo e sem ver a resposta até o fim, como na prova. O tempo é proporcional: 4 h para 50 questões, ou seja, 4min48s por questão.</p>
-    <div class="linha clic" data-go="#simulado/furb"><div class="ic">🆕</div><div class="t"><b>Estilo FURB · ${nInedit} questões inéditas</b><div class="mini">Lei 13.022, busca e flagrante, crimes contra o patrimônio, crase</div></div><div>›</div></div>
-    <div class="linha clic" data-go="#simulado/real"><div class="ic">📜</div><div class="t"><b>Prova real GM BC 2014 (FEPESE) · ${nReal} questões</b><div class="mini">Só as questões que continuam valendo pelo edital de 2026</div></div><div>›</div></div>
+    <div class="linha clic" data-go="#simulado/completo"><div class="ic">🏆</div><div class="t"><b>Simulado completo · formato da prova (50)</b><div class="mini">10 Português, 5 Gerais, 10 Legislação, 25 Específicos · 4 h</div></div><div>›</div></div>
+    <div class="linha clic" data-go="#simulado/nivel"><div class="ic">🔥</div><div class="t"><b>Alto nível</b><div class="mini">Só médias e difíceis</div></div><div>›</div></div>
+    <div class="linha clic" data-go="#simulado/revisao"><div class="ic">🔁</div><div class="t"><b>Revisão</b><div class="mini">Erros e lições já estudadas</div></div><div>›</div></div>
+    ${C.materias.map(m=>`<div class="linha clic" data-go="#simulado/mat:${m.id}"><div class="ic">${m.icone}</div><div class="t"><b>Simulado de ${m.nome}</b></div><div>›</div></div>`).join("")}    <div class="linha clic" data-go="#simulado/real"><div class="ic">📜</div><div class="t"><b>Prova real GM BC 2014 (FEPESE) · ${nReal} questões</b><div class="mini">Só as questões que continuam valendo pelo edital de 2026</div></div><div>›</div></div>
     <div class="linha clic" data-go="#simulado/tudo"><div class="ic">🎯</div><div class="t"><b>Simulado geral · ${C.questoes.length} questões</b><div class="mini">Tudo misturado</div></div><div>›</div></div>
   </div>
   <div class="card"><h2>📝 Treino rápido</h2><p class="mini">Correção e comentário na hora, questão por questão.</p>
@@ -287,6 +296,7 @@ rotas.questoes = function(){
   <div class="card clic" data-go="#alerta"><div class="linha" style="border:0;padding:0"><div class="ic">⚠️</div><div class="t"><b>Palavras de alerta</b><div class="mini">SEMPRE, NUNCA, SOMENTE, EXCETO… as pegadinhas da banca</div></div><div>›</div></div></div>`;
 };
 
+const explica = (q, r) => q.porque ? q.alts.map((a,i)=>`<div class="pq"><b>${i===q.certa?"✅":i===r?"❌":"▫️"} ${LETRAS[i]})</b> ${esc(q.porque[i])}</div>`).join("") : esc(q.coment);
 let sessao = null; // {tipo:"treino"|"sim", lista:[ids], i, resp:{}, inicio, limite, nome}
 function iniciar(tipo, ids, nome){ sessao = {tipo, lista: ids, i:0, resp:{}, inicio: Date.now(), limite: tipo==="sim" ? Math.round(ids.length*4.8*60) : 0, nome}; }
 rotas.treino = function(filtro){
@@ -300,19 +310,29 @@ rotas.treino = function(filtro){
   iniciar("treino", ids, "Treino"); location.replace("#q");
 };
 rotas.simulado = function(tipo){
-  const nome = {furb:"Simulado estilo FURB", real:"Prova real GM BC 2014", tudo:"Simulado geral"}[tipo] || "Simulado";
-  const base = C.questoes.filter(q => tipo==="furb" ? q.origem.startsWith("Inédita") : tipo==="real" ? !q.origem.startsWith("Inédita") : true);
-  // ordem da prova: Português, Gerais, Legislação, Específicos
+  const mat = tipo?.startsWith("mat:") ? tipo.slice(4) : null;
+  const nome = mat ? "Simulado de " + MAT[mat].nome : ({completo:"Simulado completo", nivel:"Simulado de alto nível", revisao:"Simulado de revisão", real:"Prova real GM BC 2014"}[tipo] || "Simulado");
+  let base;
+  if (mat) base = C.questoes.filter(q=>q.materia===mat);
+  else if (tipo==="real") base = C.questoes.filter(q=>q.origem.startsWith("FEPESE"));
+  else if (tipo==="nivel") base = C.questoes.filter(q=>q.nivel==="médio"||q.nivel==="difícil");
+  else if (tipo==="revisao") base = C.questoes.filter(q=>E.erros[q.id]!==undefined || (q.licao && E.licoes[q.licao]?.feito));
+  else base = C.questoes;
+  const sortear = max => tipo==="completo"
+    ? C.materias.flatMap(m => embaralhar(base.filter(q=>q.materia===m.id)).slice(0,m.questoes))
+    : embaralhar(base).slice(0,max);
   const ordem = {por:0, ger:1, leg:2, esp:3};
-  const ids = embaralhar(base).sort((a,b)=>ordem[a.materia]-ordem[b.materia]).map(q=>q.id);
   titulo(nome, true); abas("questoes");
-  $("#app").innerHTML = `<div class="card"><h2>${esc(nome)}</h2><p>${ids.length} questões · tempo: <b>${Math.floor(ids.length*4.8)} min</b></p>
-    <ul><li>Você só vê o gabarito no final.</li><li>Pode pular e voltar.</li><li>A nota usa os pesos do edital de BC 2026.</li></ul>
+  if (!base.length){ $("#app").innerHTML = '<div class="card vazio">Estude uma lição ou responda questões para liberar este simulado.</div>'; return; }
+  $("#app").innerHTML = `<div class="card"><h2>${esc(nome)}</h2>
+    ${tipo==="completo" ? "<p>50 questões · 4 horas</p>" : `<label>Quantidade de questões<select id="qtd">${[10,20,30,50,base.length].filter((v,i,a)=>v<=base.length && a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option>${v}</option>`).join("") || `<option>${base.length}</option>`}</select></label>`}
+    <ul><li>Cronômetro de 4min48s por questão.</li><li>Gabarito só no final.</li><li>A nota usa os pesos do edital.</li></ul>
     <label class="linha" style="border:0"><input type="checkbox" id="alertSim" style="width:auto" ${E.cfg.alertaSim?"checked":""}> <span class="t">Destacar palavras de alerta (na prova real não tem!)</span></label>
     <button class="btn ouro cheio" id="vai">Começar</button></div>`;
-  $("#vai").onclick = () => { E.cfg.alertaSim = $("#alertSim").checked; salvar(); iniciar("sim", ids, nome); location.replace("#q"); };
-};
-let relogio = null;
+  $("#vai").onclick = () => { E.cfg.alertaSim = $("#alertSim").checked; salvar();
+    const ids = sortear(+($("#qtd")?.value || 50)).sort((a,b)=>ordem[a.materia]-ordem[b.materia]).map(q=>q.id);
+    iniciar("sim", ids, nome); location.replace("#q"); };
+};let relogio = null;
 rotas.q = function(){
   if (!sessao) return ir("#questoes");
   const s = sessao, q = Q[s.lista[s.i]], sim = s.tipo === "sim";
@@ -326,7 +346,7 @@ rotas.q = function(){
     <div class="q-enun">${alertar(q.enun, alerta)}</div>
     <div id="alts">${q.alts.map((a,i)=>{ let cls = ""; if (respondida){ if (i===q.certa) cls="certa"; else if (i===r) cls="errada"; } else if (r===i) cls="sel";
       return `<button class="alt ${cls}" data-alt="${i}" ${respondida?"disabled":""}><span class="l">${LETRAS[i]})</span><span>${alertar(a, alerta)}</span></button>`; }).join("")}</div>
-    ${respondida ? `<div class="coment"><b>${r===q.certa ? "✅ Acertou!" : "❌ Resposta: "+LETRAS[q.certa].toUpperCase()}</b><div style="margin-top:4px">${esc(q.coment)}</div>${q.ref?`<div class="mini" style="margin-top:6px">📌 ${esc(q.ref)}</div>`:""}${q.alerta?`<div class="mini">⚠️ Palavras de alerta: ${esc(q.alerta)}</div>`:""}${q.licao?`<p style="margin:8px 0 0"><a href="#licao/${q.licao}">Rever a lição ›</a></p>`:""}</div>` : ""}
+    ${respondida ? `<div class="coment"><b>${r===q.certa ? "✅ Acertou!" : "❌ Resposta: "+LETRAS[q.certa].toUpperCase()}</b><div style="margin-top:4px">${explica(q, r)}</div>${q.ref?`<div class="mini" style="margin-top:6px">📌 ${esc(q.ref)}</div>`:""}${q.alerta?`<div class="mini">⚠️ Palavras de alerta: ${esc(q.alerta)}</div>`:""}${q.licao?`<p style="margin:8px 0 0"><a href="#licao/${q.licao}">Rever a lição ›</a></p>`:""}</div>` : ""}
   </div>
   <div style="display:flex;gap:8px">
     <button class="btn leve" id="ant" ${s.i===0?"disabled":""}>‹ Anterior</button>
@@ -369,7 +389,7 @@ function finalizar(){
       <div class="card"><h2>Por matéria</h2>${Object.entries(por).map(([m,v])=>`<div class="linha"><div class="ic">${MAT[m].icone}</div><div class="t">${MAT[m].nome}<div class="barra"><div style="width:${Math.round(v.a/v.t*100)}%;background:${MAT[m].cor}"></div></div></div><b>${v.a}/${v.t}</b></div>`).join("")}</div>
       ${s.tipo==="sim" ? `<div class="card"><h2>Gabarito comentado</h2>${s.lista.map((id,n)=>{ const q=Q[id], r=s.resp[id], ok=r===q.certa;
         return `<details style="border-bottom:1px solid var(--linha);padding:8px 0"><summary>${ok?"✅":"❌"} <b>${n+1}.</b> ${esc(q.enun.split("\n")[0].slice(0,80))}…</summary>
-          <div class="mini" style="margin-top:6px">Sua resposta: <b>${r===undefined?"em branco":LETRAS[r].toUpperCase()}</b> · Gabarito: <b>${LETRAS[q.certa].toUpperCase()}</b></div><div class="coment">${esc(q.coment)}</div></details>`; }).join("")}</div>` : ""}
+          <div class="mini" style="margin-top:6px">Sua resposta: <b>${r===undefined?"em branco":LETRAS[r].toUpperCase()}</b> · Gabarito: <b>${LETRAS[q.certa].toUpperCase()}</b></div><div class="coment">${explica(q, r)}</div></details>`; }).join("")}</div>` : ""}
       <div style="display:flex;gap:8px"><button class="btn leve" data-go="#questoes" style="flex:1">Voltar</button>${Object.keys(E.erros).length?`<button class="btn ouro" data-go="#erros" style="flex:1">Caderno de erros</button>`:""}</div>`;
   }, 0);
 }
@@ -424,7 +444,7 @@ rotas.mais = function(){
     ${E.sims.length ? `<h3>Simulados</h3>${E.sims.slice().reverse().map(s=>`<div class="linha"><div class="t">${esc(s.nome)}<div class="mini">${fmtData(s.d)} · ${s.min} min</div></div><b>${Math.round(s.pct*100)}%</b></div>`).join("")}` : ""}</div>
   <div class="card"><h2>💾 Cópia de segurança</h2><p class="mini">Seu progresso fica guardado só neste aparelho. Exporte de vez em quando para não perder, por exemplo ao trocar de celular.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn leve" id="exp">Exportar progresso</button><label class="btn leve">Importar<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>
-  <p class="mini" style="text-align:center">Missão GM · protótipo ${esc(C.versao)}<br>Feito pelo seu pai, para você, ${esc(C.nome)}. Acredito em você! 💪</p>`;
+  <p class="mini" style="text-align:center">Missão GM · versão ${esc(C.versao)}<br>Feito pelo seu pai, para você, ${esc(C.nome)}. Acredito em você! 💪</p>`;
   $("#exp").onclick = () => { const b = new Blob([JSON.stringify(E)], {type:"application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = `missao-gm-progresso-${hoje()}.json`; a.click(); };
   $("#imp").onchange = async e => { try { const d = JSON.parse(await e.target.files[0].text()); if (!d.licoes) throw 0; if (confirm("Substituir o progresso deste aparelho pelo do arquivo?")){ E = Object.assign(padrao(), d); salvar(); toast("Progresso importado ✔"); render(); } } catch(_) { toast("Arquivo inválido."); } };
 };
@@ -457,5 +477,5 @@ $("#topo .voltar").onclick = () => { if (sessao && location.hash === "#q" && !co
 document.querySelectorAll("nav#baixo button").forEach(b => b.onclick = () => ir("#" + b.dataset.ir));
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
-render();
+window.APP = {$, esc, rotas, render, ir, titulo, abas, salvar, hoje, marcaDia, fmtData, cardsHoje, progressoMateria, E:()=>E};
 })();
