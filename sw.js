@@ -1,5 +1,5 @@
 /* Service worker: deixa o app funcionando sem internet */
-const CACHE = "missaogm-v1.0";
+const CACHE = "missaogm-v1.1";
 const ARQ = ["./", "./index.html", "./estilo.css", "./conteudo.js", "./base.js", "./c_por.js", "./c_leg.js", "./c_esp.js", "./app.js", "./novo.js", "./manifest.json", "./icone.svg", "./icone-192.png", "./icone-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQ))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

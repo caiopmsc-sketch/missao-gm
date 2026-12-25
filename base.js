@@ -1,7 +1,7 @@
 /* Base para acrescentar conteúdo. Para criar lição ou questão nova, copie um bloco L(...) ou Q(...) dos arquivos c_*.js */
 (function(){
 const C = window.CONTEUDO;
-C.versao = "1.0 · 25/12/2026";
+C.versao = "1.1 · 25/12/2026";
 /* L: lição. Q: questão (a PRIMEIRA alternativa é a certa; o app embaralha). */
 window.L = o => {
   const i = C.licoes.findIndex(l => l.id === o.id);
@@ -82,6 +82,6 @@ C.radar = {atualizado:"25/12/2026", itens:[
  ["edital","O edital NÃO lista Matemática, Raciocínio Lógico, Informática nem Legislação de Trânsito como matérias. Do trânsito, aparece a competência da guarda."],
  ["atencao","EC 142, de 03/12/2026, mudou o art. 144 da Constituição (polícias municipais, ouvidorias, controle pelo Ministério Público). É anterior ao edital: vale estudar."],
  ["sugestao","Sugestão (não é confirmação): as provas antigas de BC, como a FEPESE 2014, ajudam no estilo dos temas, mas a banca agora é a FURB."],
- ["pendente","Lei Orgânica de BC: o texto atualizado não pôde ser lido nesta versão. Baixe no site da Câmara e peça para incluir."]
+ ["edital","Lei Orgânica de BC: lição completa incluída. O art. 84 trata da Guarda Municipal (lei complementar, concurso público)."]
 ]};
 })();
