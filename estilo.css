@@ -118,3 +118,17 @@ html[data-tema=escuro] .btn:not(.leve):not(.ouro),html[data-tema=escuro] .secao-
 nav#baixo button span{position:relative}
 .bolinha{position:absolute;top:-4px;right:-10px;background:#c62828;color:#fff;border-radius:9px;font:bold 10px/16px sans-serif;min-width:16px;font-style:normal;text-align:center}
 .novo{background:#c62828;color:#fff;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:bold}
+/* alternativa tocada: bem visível nos temas claro e escuro (o #alts é preciso para vencer as cores do tema escuro) */
+#alts .alt:not(:disabled):active{background:#cfd6e0;border-color:var(--azul2)}
+#alts .alt.sel{background:#d3dae4;border-color:#14457a;box-shadow:0 0 0 1px #14457a;font-weight:600}
+#alts .alt.sel .l{background:#14457a;color:#fff;border-radius:6px;padding:0 7px}
+#alts .alt.sel::after,#alts .alt.minha::after{content:"✔ Marcada";margin-left:auto;align-self:center;white-space:nowrap;font-size:12px;font-weight:700;color:#14457a}
+#alts .alt.minha::after{content:"Sua resposta";color:inherit}
+#alts .alt.certa{border-color:var(--ok);background:var(--okc)}
+#alts .alt.errada{border-color:var(--erro);background:var(--erroc)}
+html[data-tema=escuro] #alts .alt:not(:disabled):active{background:#3a4a63}
+html[data-tema=escuro] #alts .alt.sel{background:#40516c;border-color:#9cc0f0;box-shadow:0 0 0 1px #9cc0f0;color:#fff}
+html[data-tema=escuro] #alts .alt.sel .l{background:#9cc0f0;color:#0d1420}
+html[data-tema=escuro] #alts .alt.sel::after{color:#cfe2ff}
+html[data-tema=escuro] #alts .alt.certa{border-color:#3fb27a}
+html[data-tema=escuro] #alts .alt.errada{border-color:#e5645b}

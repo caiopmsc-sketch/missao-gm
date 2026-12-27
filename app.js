@@ -344,19 +344,22 @@ rotas.q = function(){
   <div class="card">
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="tag">${MAT[q.materia].icone} ${MAT[q.materia].nome}</span><span class="tag ${q.origem.startsWith("Inédita")?"ouro":"ok"}">${esc(q.origem)}</span></div>
     <div class="q-enun">${alertar(q.enun, alerta)}</div>
-    <div id="alts">${q.alts.map((a,i)=>{ let cls = ""; if (respondida){ if (i===q.certa) cls="certa"; else if (i===r) cls="errada"; } else if (r===i) cls="sel";
-      return `<button class="alt ${cls}" data-alt="${i}" ${respondida?"disabled":""}><span class="l">${LETRAS[i]})</span><span>${alertar(a, alerta)}</span></button>`; }).join("")}</div>
+    <div id="alts">${q.alts.map((a,i)=>{ let cls = ""; if (respondida){ if (i===q.certa) cls="certa"; else if (i===r) cls="errada"; if (i===r) cls+=" minha"; } else if (r===i) cls="sel";
+      return `<button class="alt ${cls}" data-alt="${i}" aria-pressed="${r===i}" ${respondida?"disabled":""}><span class="l">${LETRAS[i]})</span><span>${alertar(a, alerta)}</span></button>`; }).join("")}</div>
     ${respondida ? `<div class="coment"><b>${r===q.certa ? "✅ Acertou!" : "❌ Resposta: "+LETRAS[q.certa].toUpperCase()}</b><div style="margin-top:4px">${explica(q, r)}</div>${q.ref?`<div class="mini" style="margin-top:6px">📌 ${esc(q.ref)}</div>`:""}${q.alerta?`<div class="mini">⚠️ Palavras de alerta: ${esc(q.alerta)}</div>`:""}${q.licao?`<p style="margin:8px 0 0"><a href="#licao/${q.licao}">Rever a lição ›</a></p>`:""}</div>` : ""}
   </div>
   <div style="display:flex;gap:8px">
     <button class="btn leve" id="ant" ${s.i===0?"disabled":""}>‹ Anterior</button>
     <button class="btn ${sim||respondida?"ouro":"leve"}" id="prox" style="flex:1">${s.i===s.lista.length-1 ? (sim?"Entregar simulado":"Ver resultado") : "Próxima ›"}</button>
   </div>
-  ${sim ? `<p class="mini" style="text-align:center;margin-top:12px">Respondidas: ${Object.keys(s.resp).length}/${s.lista.length}</p>` : ""}`;
+  ${sim ? `<p class="mini" style="text-align:center;margin-top:12px">Respondidas: <span id="nresp">${Object.keys(s.resp).length}</span>/${s.lista.length}</p>` : ""}`;
   document.querySelectorAll("[data-alt]").forEach(b => b.onclick = () => {
     const i = +b.dataset.alt; s.resp[q.id] = i;
-    if (!sim){ registrar(q.id, i===q.certa); }
-    render();
+    if (sim){ // só marca a alternativa, sem redesenhar a tela nem voltar ao topo
+      document.querySelectorAll("[data-alt]").forEach(x => { const on = x === b; x.classList.toggle("sel", on); x.setAttribute("aria-pressed", on); });
+      $("#nresp").textContent = Object.keys(s.resp).length; return; }
+    registrar(q.id, i===q.certa);
+    const y = window.scrollY; rotas.q(); window.scrollTo(0, y); // mostra a correção no mesmo lugar da tela
   });
   $("#ant").onclick = () => { s.i--; render(); };
   $("#prox").onclick = () => { if (s.i < s.lista.length-1){ s.i++; render(); } else finalizar(); };
