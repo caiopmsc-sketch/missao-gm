@@ -298,7 +298,7 @@ rotas.questoes = function(){
 
 const explica = (q, r) => q.porque ? q.alts.map((a,i)=>`<div class="pq"><b>${i===q.certa?"✅":i===r?"❌":"▫️"} ${LETRAS[i]})</b> ${esc(q.porque[i])}</div>`).join("") : esc(q.coment);
 let sessao = null; // {tipo:"treino"|"sim", lista:[ids], i, resp:{}, inicio, limite, nome}
-function iniciar(tipo, ids, nome){ sessao = {tipo, lista: ids, i:0, resp:{}, inicio: Date.now(), limite: tipo==="sim" ? Math.round(ids.length*4.8*60) : 0, nome}; }
+function iniciar(tipo, ids, nome){ sessao = {tipo, lista: ids, i:0, resp:{}, escolha:{}, inicio: Date.now(), limite: tipo==="sim" ? Math.round(ids.length*4.8*60) : 0, nome}; }
 rotas.treino = function(filtro){
   let ids;
   if (filtro === "misto") ids = embaralhar(C.questoes.map(q=>q.id)).slice(0,10);
@@ -338,7 +338,8 @@ rotas.q = function(){
   const s = sessao, q = Q[s.lista[s.i]], sim = s.tipo === "sim";
   const alerta = sim ? E.cfg.alertaSim : E.cfg.alertaTreino;
   titulo(`${sim ? "Simulado" : "Treino"} · ${s.i+1}/${s.lista.length}`, true); abas("questoes");
-  const r = s.resp[q.id]; const respondida = r !== undefined && !sim;
+  const respondida = s.resp[q.id] !== undefined && !sim;
+  const r = sim || respondida ? s.resp[q.id] : s.escolha[q.id]; // no treino, a escolha só vale depois de confirmar
   $("#app").innerHTML = `
   ${sim ? `<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span class="mini">${MAT[q.materia].nome}</span><span class="relogio" id="rel">--:--</span></div>` : ""}
   <div class="card">
@@ -346,6 +347,7 @@ rotas.q = function(){
     <div class="q-enun">${alertar(q.enun, alerta)}</div>
     <div id="alts">${q.alts.map((a,i)=>{ let cls = ""; if (respondida){ if (i===q.certa) cls="certa"; else if (i===r) cls="errada"; if (i===r) cls+=" minha"; } else if (r===i) cls="sel";
       return `<button class="alt ${cls}" data-alt="${i}" aria-pressed="${r===i}" ${respondida?"disabled":""}><span class="l">${LETRAS[i]})</span><span>${alertar(a, alerta)}</span></button>`; }).join("")}</div>
+    ${!sim && !respondida ? `<button class="btn ouro cheio" id="confirmar" style="margin-top:6px" ${r===undefined?"disabled":""}>Confirmar resposta</button>` : ""}
     ${respondida ? `<div class="coment"><b>${r===q.certa ? "✅ Acertou!" : "❌ Resposta: "+LETRAS[q.certa].toUpperCase()}</b><div style="margin-top:4px">${explica(q, r)}</div>${q.ref?`<div class="mini" style="margin-top:6px">📌 ${esc(q.ref)}</div>`:""}${q.alerta?`<div class="mini">⚠️ Palavras de alerta: ${esc(q.alerta)}</div>`:""}${q.licao?`<p style="margin:8px 0 0"><a href="#licao/${q.licao}">Rever a lição ›</a></p>`:""}</div>` : ""}
   </div>
   <div style="display:flex;gap:8px">
@@ -354,15 +356,20 @@ rotas.q = function(){
   </div>
   ${sim ? `<p class="mini" style="text-align:center;margin-top:12px">Respondidas: <span id="nresp">${Object.keys(s.resp).length}</span>/${s.lista.length}</p>` : ""}`;
   document.querySelectorAll("[data-alt]").forEach(b => b.onclick = () => {
-    const i = +b.dataset.alt; s.resp[q.id] = i;
-    if (sim){ // só marca a alternativa, sem redesenhar a tela nem voltar ao topo
-      document.querySelectorAll("[data-alt]").forEach(x => { const on = x === b; x.classList.toggle("sel", on); x.setAttribute("aria-pressed", on); });
-      $("#nresp").textContent = Object.keys(s.resp).length; return; }
-    registrar(q.id, i===q.certa);
-    const y = window.scrollY; rotas.q(); window.scrollTo(0, y); // mostra a correção no mesmo lugar da tela
+    const i = +b.dataset.alt; (sim ? s.resp : s.escolha)[q.id] = i;
+    // só marca a alternativa, sem redesenhar a tela nem voltar ao topo
+    document.querySelectorAll("[data-alt]").forEach(x => { const on = x === b; x.classList.toggle("sel", on); x.setAttribute("aria-pressed", on); });
+    if (sim) $("#nresp").textContent = Object.keys(s.resp).length; else $("#confirmar").disabled = false;
   });
+  const conf = $("#confirmar"); if (conf) conf.onclick = () => {
+    const i = s.escolha[q.id]; if (i === undefined || s.resp[q.id] !== undefined) return;
+    s.resp[q.id] = i; registrar(q.id, i===q.certa);
+    const y = window.scrollY; rotas.q(); window.scrollTo(0, y); // mostra a correção no mesmo lugar da tela
+  };
   $("#ant").onclick = () => { s.i--; render(); };
-  $("#prox").onclick = () => { if (s.i < s.lista.length-1){ s.i++; render(); } else finalizar(); };
+  $("#prox").onclick = () => {
+    if (!sim && s.resp[q.id] === undefined && s.escolha[q.id] !== undefined) return toast("Toque em Confirmar resposta primeiro.");
+    if (s.i < s.lista.length-1){ s.i++; render(); } else finalizar(); };
   clearInterval(relogio);
   if (sim){ const tick = () => { const rest = s.limite - Math.floor((Date.now()-s.inicio)/1000); const el = $("#rel"); if (!el) return clearInterval(relogio);
       if (rest <= 0){ clearInterval(relogio); toast("Tempo esgotado!"); finalizar(); return; }

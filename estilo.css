@@ -132,3 +132,5 @@ html[data-tema=escuro] #alts .alt.sel .l{background:#9cc0f0;color:#0d1420}
 html[data-tema=escuro] #alts .alt.sel::after{color:#cfe2ff}
 html[data-tema=escuro] #alts .alt.certa{border-color:#3fb27a}
 html[data-tema=escuro] #alts .alt.errada{border-color:#e5645b}
+#alts .alt .l{flex:none}
+html[data-tema=escuro] #app mark.alerta{color:#ff9a90;text-decoration-color:#ff9a90}
