@@ -487,5 +487,5 @@ $("#topo .voltar").onclick = () => { if (sessao && location.hash === "#q" && !co
 document.querySelectorAll("nav#baixo button").forEach(b => b.onclick = () => ir("#" + b.dataset.ir));
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
-window.APP = {$, esc, rotas, render, ir, titulo, abas, salvar, hoje, marcaDia, fmtData, cardsHoje, progressoMateria, E:()=>E};
+window.APP = {$, esc, falar, rotas, render, ir, titulo, abas, salvar, hoje, marcaDia, fmtData, cardsHoje, progressoMateria, E:()=>E};
 })();

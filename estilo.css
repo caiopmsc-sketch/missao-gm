@@ -134,3 +134,42 @@ html[data-tema=escuro] #alts .alt.certa{border-color:#3fb27a}
 html[data-tema=escuro] #alts .alt.errada{border-color:#e5645b}
 #alts .alt .l{flex:none}
 html[data-tema=escuro] #app mark.alerta{color:#ff9a90;text-decoration-color:#ff9a90}
+
+/* ===== aba Legislação (1.5) ===== */
+#app mark{color:#111;border-radius:3px;padding:0 2px}
+#app mark.alerta{color:var(--erro)}
+mark.prazo{background:#bfe0ff;font-weight:700}
+mark.salvo{background:#ffc9c2;font-weight:700}
+.legenda{font-size:13px;line-height:2;margin:8px 0}
+.estr{color:#b8860b;font-size:13px;letter-spacing:-1px;white-space:nowrap}.estr i{opacity:.22;font-style:normal}
+.lei-art{padding:0;scroll-margin-top:62px}
+.lei-art summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px 16px}
+.lei-art summary::-webkit-details-marker{display:none}
+.lei-art summary .t{flex:1;min-width:0}.lei-art summary b{color:var(--azul)}
+.lei-art summary small{display:block;font-size:14px;color:var(--txt)}
+.lei-art[open] summary{border-bottom:1px solid var(--linha)}
+.lei-art .corpo{padding:12px 16px 16px}
+.lei-txt{border-left:4px solid var(--azul2);padding-left:12px;overflow-wrap:break-word}
+.lei-txt p{margin:7px 0}.lei-txt .n1{padding-left:14px}.lei-txt .n2{padding-left:28px}
+.lei-txt .corte{color:var(--cinza);margin:2px 0}.lei-txt .subt{font-weight:700;color:var(--azul2);font-size:14px;margin-top:12px}
+.lx{border-radius:10px;padding:10px 12px;margin:10px 0;background:#eef2f7}
+.lx p{margin:4px 0}.lx .tt{font-size:13px;letter-spacing:.2px}
+.lx.memo{background:#fff4cf}.lx.memo .mac{font-size:18px;font-weight:800}
+.lx.cai{background:#e4f0ff}.lx.pega{background:#fde7e4}.lx.ex{background:#e6f4ea}.lx.mudou{background:#efe6fb}
+.lx dl{margin:4px 0}.lx dt{font-weight:700}.lx dd{margin:0 0 6px}
+.lx-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.rola{overflow-x:auto}
+.pira{display:flex;flex-direction:column;align-items:center;gap:3px;margin:6px 0 8px}
+.pira button{border:0;color:#fff;min-height:52px;padding:4px 8%;font-size:14px;line-height:1.2;clip-path:polygon(6% 0,94% 0,100% 100%,0 100%)}
+.nivel{border-left:6px solid;border-radius:0 10px 10px 0;background:#f6f8fb;padding:10px 12px;margin:10px 0;transition:box-shadow .3s}.nivel p{margin:5px 0}
+.nivel.pisca{box-shadow:0 0 0 3px var(--ouro)}
+.sigla{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:4px 0 12px}
+.sigla b{background:var(--ouro);color:#111;border-radius:10px;min-width:44px;padding:6px 8px;text-align:center;font-size:22px}
+.letra{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--linha)}.letra p{margin:5px 0}
+.letra>.l{flex:none;min-width:40px;height:40px;padding:0 6px;border-radius:10px;background:#14457a;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.letra .caiu{font-size:14.5px;color:var(--cinza)}
+.item{padding:10px 0;border-top:1px solid var(--linha)}.item p{margin:3px 0}
+html[data-tema=escuro] .lx,html[data-tema=escuro] .nivel{background:#1d2a40}
+html[data-tema=escuro] .lx.memo{background:#3a3216}html[data-tema=escuro] .lx.cai{background:#17304f}html[data-tema=escuro] .lx.pega{background:#43211e}
+html[data-tema=escuro] .lx.ex{background:#17382a}html[data-tema=escuro] .lx.mudou{background:#33254a}
+html[data-tema=escuro] .estr{color:#e6bf4a}

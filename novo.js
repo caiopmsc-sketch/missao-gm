@@ -107,7 +107,7 @@ rotas.radar = function(){
 };
 
 /* ---------- menu lateral ---------- */
-const itens = [["capa","✝️","Propósito"],["inicio","🏠","Missão do dia"],["concursos","📣","Concursos"],["materias","📚","Matérias"],["questoes","📝","Questões"],["revisao","🔁","Revisão"],["plano","🗓️","Plano"],["desempenho","📊","Desempenho"],["radar","📡","Radar"],["mais","☰","Mais"]];
+const itens = [["capa","✝️","Propósito"],["inicio","🏠","Missão do dia"],["concursos","📣","Concursos"],["materias","📚","Matérias"],["leis","⚖️","Legislação"],["questoes","📝","Questões"],["revisao","🔁","Revisão"],["plano","🗓️","Plano"],["desempenho","📊","Desempenho"],["radar","📡","Radar"],["mais","☰","Mais"]];
 const nav = $("nav#baixo");
 nav.innerHTML = itens.map(([k,i,n])=>`<button data-ir="${k}"><span>${i}</span>${n}</button>`).join("") + `<button id="tema"><span>🌓</span>Claro/escuro</button>`;
 nav.querySelectorAll("[data-ir]").forEach(b => b.onclick = () => A.ir("#"+b.dataset.ir));
