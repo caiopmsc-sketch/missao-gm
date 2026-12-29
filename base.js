@@ -1,7 +1,7 @@
 /* Base para acrescentar conteúdo. Para criar lição ou questão nova, copie um bloco L(...) ou Q(...) dos arquivos c_*.js */
 (function(){
 const C = window.CONTEUDO;
-C.versao = "1.5 · 29/12/2026";
+C.versao = "1.6 · 29/12/2026";
 /* L: lição. Q: questão (a PRIMEIRA alternativa é a certa; o app embaralha). */
 window.L = o => {
   const i = C.licoes.findIndex(l => l.id === o.id);

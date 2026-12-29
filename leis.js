@@ -19,6 +19,8 @@ L.leis.forEach(l => l.itens.forEach(i => i.busca = norma([nomeArt(i), i.t, JSON.
 const acha = (i, termo) => norma(termo).split(/\s+/).filter(Boolean).every(p => i.busca.includes(p));
 
 /* ---------- quadros (macetes, tabelas, pirâmide) ---------- */
+/* origem do macete: nome da fonte, '*' = circula sem fonte achada, vazio = criado para o app */
+const origem = o => `<span class="orig ${o ? (o === "*" ? "comum" : "curso") : ""}">${o ? (o === "*" ? "👥 Comum entre concurseiros" : "🎓 Já usado: " + esc(o)) : "💡 Criado para o app"}</span>`;
 const bloco = (cls, tit, html) => `<div class="lx ${cls}"><b class="tt">${tit}</b>${html}</div>`;
 function piramide(i){
   const niveis = i.itens.slice().reverse(), larg = [52.8,60,68.1,77.4,88,100];
@@ -34,7 +36,7 @@ function quadro(i){
   else if (i.tipo === "fluxo") h = `<div class="fluxo">${i.itens.map((p,k)=>`${k?'<div class="s">↓</div>':""}<div class="p"><b>${k+1}.</b> ${esc(p)}</div>`).join("")}</div>`;
   else if (i.tipo === "cartoes") h = `<div class="sigla">${i.itens.map(c=>`<b>${c.l}</b>`).join("")}</div>${i.itens.map(c=>`<div class="letra"><div class="l">${c.l}</div><div><b>${esc(c.nome)}</b><p>${esc(c.sig)}</p><p>🚓 <b>Exemplo:</b> ${esc(c.ex)}</p>${c.cai?`<p class="caiu">🎯 ${esc(c.cai)}</p>`:""}</div></div>`).join("")}`;
   else if (i.tipo === "lista") h = i.itens.map(([n,s,x])=>`<div class="item"><b>${esc(n)}</b><p>${esc(s)}</p><p class="mini">🚓 ${esc(x)}</p></div>`).join("");
-  return h + (i.nota ? bloco("memo","🧠 Guarde isto",`<p>${esc(i.nota)}</p>`) : "");
+  return h + (i.nota ? bloco("memo","🧠 Guarde isto",`<p>${esc(i.nota)}</p>${i.org ? origem(i.org) : ""}`) : "");
 }
 
 /* ---------- artigo ---------- */
@@ -42,7 +44,7 @@ function corpo(l, i){
   if (i.q) return quadro(i);
   return `<div class="lei-txt">${i.txt.map(([n,t]) => n === "corte" ? `<p class="corte" title="trecho da lei que não foi selecionado">(...)</p>` : n === "sub" ? `<p class="subt">${t}</p>` : `<p class="n${n}">${t}</p>`).join("")}</div>
     ${i.mudou ? bloco("mudou","🆕 Mudou, atenção",`<p>${esc(i.mudou)}</p>`) : ""}
-    ${(i.mac||[]).map(([a,b]) => bloco("memo","🧠 Macete",`<p class="mac">${esc(a)}</p>${b?`<p>${b}</p>`:""}`)).join("")}
+    ${(i.mac||[]).map(([a,b,o]) => bloco("memo","🧠 Macete",`<p class="mac">${esc(a)}</p>${b?`<p>${b}</p>`:""}${origem(o)}`)).join("")}
     ${i.sig ? bloco("sig","📖 O que significa",`<dl>${i.sig.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`) : ""}
     ${i.ex ? bloco("ex","🚓 Na rua",`<p>${esc(i.ex)}</p>`) : ""}
     ${i.cai ? bloco("cai","🎯 Como cai",`<p>${esc(i.cai)}</p>`) : ""}
@@ -101,7 +103,8 @@ rotas.leis = function(aba){
     ${m.materias.map(x=>`<div class="card"><h2>${esc(x.nome)}</h2><p class="mini">${x.q} questões · ${x.pts} pontos</p>${x.temas.map(([t,s,p,id])=>`<div class="linha ${id?"clic":""}" ${id?`data-go="#lei/${id}"`:""}><div class="t"><b>${esc(t)}</b><div class="mini">${esc(s)}</div></div>${estrelas(p)}${id?"<div>›</div>":""}</div>`).join("")}</div>`).join("")}` :
     `<div class="card"><h2>Só o que importa de cada lei</h2><p>Texto oficial dos artigos com mais chance de cair, já marcados, com macete, significado das palavras e exemplo na rua.</p>${LEG}
       <div class="lx-acoes">${atalho("adm","LIMPE","🧠 LIMPE")}${atalho("forca","Pirâmide","🔺 Pirâmide da força")}</div>
-      <p class="mini">Textos conferidos em ${esc(L.atualizado)}. O edital cita as leis inteiras: a seleção é por prioridade, não é garantia. ★★★ = estude primeiro.</p></div>
+      <p class="mini">Textos conferidos em ${esc(L.atualizado)}. O edital cita as leis inteiras: a seleção é por prioridade, não é garantia. ★★★ = estude primeiro.</p>
+      <p class="mini">Macetes: <span class="orig curso">🎓 Já usado</span> achado em curso, site ou comentário de concurseiro. <span class="orig">💡 Criado para o app</span> feito para o Calebe.</p></div>
     <input id="busca" type="search" placeholder="Buscar em todas as leis: algema, 45 dias, flagrante..." aria-label="Buscar em todas as leis"><div id="res"></div><div id="todas">${lista()}</div>`);
   const b = $("#busca"); if (!b) return;
   b.oninput = () => { const t = b.value.trim(), on = t.length > 1; $("#todas").hidden = on; if (!on) return $("#res").innerHTML = "";

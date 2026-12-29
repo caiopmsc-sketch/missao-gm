@@ -173,3 +173,6 @@ html[data-tema=escuro] .lx,html[data-tema=escuro] .nivel{background:#1d2a40}
 html[data-tema=escuro] .lx.memo{background:#3a3216}html[data-tema=escuro] .lx.cai{background:#17304f}html[data-tema=escuro] .lx.pega{background:#43211e}
 html[data-tema=escuro] .lx.ex{background:#17382a}html[data-tema=escuro] .lx.mudou{background:#33254a}
 html[data-tema=escuro] .estr{color:#e6bf4a}
+.orig{display:inline-block;font-size:12.5px;line-height:1.5;padding:2px 8px;border-radius:20px;background:rgba(0,0,0,.07);margin-top:4px}
+.orig.curso{background:#14457a;color:#fff}.orig.comum{background:#5b6472;color:#fff}
+html[data-tema=escuro] .orig{background:rgba(255,255,255,.12)}html[data-tema=escuro] .orig.curso{background:#2f6fb5}html[data-tema=escuro] .orig.comum{background:#5b6472}
